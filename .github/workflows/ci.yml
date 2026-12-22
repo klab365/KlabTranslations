@@ -66,6 +66,9 @@ jobs:
       - name: Test
         run: mise run test --output ./tmp
 
+      - name: Test NuGet package consumers
+        run: mise run test-consumers
+
       - name: SonarQubeScan
         uses: SonarSource/sonarqube-scan-action@v6.0.0
         env:

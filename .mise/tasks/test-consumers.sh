@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
+#MISE description="Test the packaged adapters in clean consumer projects."
 set -euo pipefail
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-version="0.0.0-consumertest"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# A unique version prevents NuGet's global cache from serving an older test package.
+version="0.0.0-consumertest-$(date +%s)-$$"
 packages="$(mktemp -d "${TMPDIR:-/tmp}/klab-package-consumer.XXXXXX")"
 trap 'rm -rf "$packages"' EXIT
 
@@ -15,8 +17,10 @@ dotnet build "$root/src/KlabTranslations.Generator.Avalonia/KlabTranslations.Gen
 dotnet pack "$root/src/KlabTranslations.Generator.Avalonia/KlabTranslations.Generator.Avalonia.csproj" -c Release -p:Version="$version" --no-build -o "$packages"
 dotnet build "$root/src/KlabTranslations.Generator.Blazor/KlabTranslations.Generator.Blazor.csproj" -c Release -p:Version="$version"
 dotnet pack "$root/src/KlabTranslations.Generator.Blazor/KlabTranslations.Generator.Blazor.csproj" -c Release -p:Version="$version" --no-build -o "$packages"
+dotnet build "$root/src/KlabTranslations.AspNetCore/KlabTranslations.AspNetCore.csproj" -c Release -p:Version="$version"
+dotnet pack "$root/src/KlabTranslations.AspNetCore/KlabTranslations.AspNetCore.csproj" -c Release -p:Version="$version" --no-build -o "$packages"
 
-for framework in Avalonia Blazor; do
+for framework in Avalonia Blazor Api; do
   project="$packages/$framework.Consumer"
   dotnet new console --framework net10.0 --output "$project" --no-restore
   cat > "$project/NuGet.Config" <<EOF
@@ -31,18 +35,34 @@ for framework in Avalonia Blazor; do
 EOF
   if [[ "$framework" == "Avalonia" ]]; then
     package="KlabTranslations.Generator.Avalonia"
-  else
+  elif [[ "$framework" == "Blazor" ]]; then
     package="KlabTranslations.Generator.Blazor"
+  else
+    package="KlabTranslations.AspNetCore"
   fi
   dotnet add "$project" package "$package" --version "$version"
   cat > "$project/Translations.csv" <<'EOF'
 Key,en-US
 hello,Hello
 EOF
-  cat > "$project/Program.cs" <<EOF
+  if [[ "$framework" == "Api" ]]; then
+    cat > "$project/Program.cs" <<'EOF'
+using System.Globalization;
+using Api.Consumer.Translations;
+using KlabTranslations.AspNetCore;
+using Microsoft.AspNetCore.Http;
+
+CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
+ApiTranslationService translations = new(new HttpContextAccessor());
+if (translations.Translate(() => Strings.hello) != "Hello")
+    throw new InvalidOperationException("API package failed to resolve generated translation.");
+EOF
+  else
+    cat > "$project/Program.cs" <<EOF
 using $framework.Consumer.Translations;
 Console.WriteLine(Strings.hello.ToString());
 EOF
+  fi
   python3 - "$project/$framework.Consumer.csproj" <<'PY'
 import sys
 from pathlib import Path
@@ -53,4 +73,7 @@ p.write_text(s)
 PY
   dotnet build "$project" --no-restore
   dotnet build "$project"
+  if [[ "$framework" == "Api" ]]; then
+    dotnet run --project "$project" --no-build
+  fi
 done
