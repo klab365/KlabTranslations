@@ -11,6 +11,14 @@ This file present the software status in form of a "Changelog".
 This document is valid within the scope of the work for the project "Klab.Translations".
 It describes the status at delivery of the software by klab365. This document provides relevant information for all members of the project
 
+## [1.3.0](https://github.com/klab365/KlabTranslations/compare/v1.2.0...v1.3.0) (2026-12-22)
+
+
+### Features
+
+* add ASP.NET Core translation adapter ([c7b54df](https://github.com/klab365/KlabTranslations/commit/c7b54dfbb3cc7fe4abc858ee0d2a1c5385fb1d70))
+* add ASP.NET Core translation adapter ([798a047](https://github.com/klab365/KlabTranslations/commit/798a047d7358490cf33f6143ea61993641211f8b))
+
 ## [1.2.0](https://github.com/klab365/KlabTranslations/compare/v1.1.0...v1.2.0) (2026-10-11)
 
 
