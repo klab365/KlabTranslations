@@ -1,0 +1,4 @@
+Key,de-DE,en-US,en-US.one,en-US.other
+greeting,Hallo {name},Hello {name},,
+indexed,Hallo {0},Hello {0},,
+count,{count} Nachrichten,{count} messages,{count} message,{count} messages

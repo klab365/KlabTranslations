@@ -1,6 +1,6 @@
 # KlabTranslations CLI
 
-Install the .NET tool globally:
+The CLI targets .NET 10. It checks CSV structure and prints coverage per language column. Install the .NET tool globally:
 
 ```sh
 dotnet tool install --global KlabTranslations.Cli
@@ -20,4 +20,4 @@ Validate a translation CSV and print missing translations and per-language cover
 klab-translations Translations.csv
 ```
 
-Exit codes: `0` valid and complete CSV, `1` invalid CSV or missing translations, `2` invalid usage or missing file.
+Exit codes: `0` structurally valid CSV (even with missing translations), `1` invalid CSV or a read error, `2` invalid usage or missing file. Missing fields are reported but do not cause failure. The source generator performs additional checks at build time; run a build as well.
